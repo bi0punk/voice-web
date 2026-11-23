@@ -1,6 +1,6 @@
 # voice-web
 
-Servicio web que recibe audio por WebSocket, lo transcribe usando OpenAI Whisper (librería nativa) y envía el texto resultante. Modelo pre-cargado al iniciar para baja latencia.
+Servicio web que recibe audio por WebSocket, lo transcribe usando OpenAI Whisper (librería nativa) y envía el texto resultante. El modelo se carga bajo demanda en la primera transcripción y queda en caché para reducir la latencia de las siguientes.
 
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.11+-blue)](https://python.org)
@@ -22,11 +22,11 @@ Servicio web que recibe audio por WebSocket, lo transcribe usando OpenAI Whisper
 ## Características
 
 - Transcripción de voz en tiempo real vía WebSocket
-- Whisper cargado como librería nativa (no CLI) — modelo pre-cargado, latencia reducida
+- Whisper cargado como librería nativa (no CLI) — carga bajo demanda y caché por modelo
 - Soporta múltiples modelos: `tiny`, `base`, `small`, `medium`, `large`, `large-v2`, `large-v3`
 - Configuración de idioma (Español, Inglés, Francés, Alemán, etc.)
 - Cliente HTML/JS con captura de micrófono, downsampling a 16kHz PCM16
-- Detección de silencio y buffer por emisión (máx. 30s por frase)
+- Buffer por emisión (máx. 30s por frase)
 - Telemetría en vivo: nivel RMS, bytes bufferizados, latencia de transcripción
 - Timeout de inactividad configurable
 - Autenticación opcional por token en WebSocket
@@ -105,6 +105,8 @@ python -m server.app
 ```
 
 El servidor se inicia en `http://0.0.0.0:8000` y expone el WebSocket en `ws://<IP>:8000/ws/audio`.
+
+La primera emisión que use un modelo descarga/carga Whisper en memoria; las siguientes reutilizan la caché de ese modelo. No hay VAD ni detección de silencio: la transcripción se dispara al recibir `{"type": "stop"}`.
 
 ### Con autenticación
 
